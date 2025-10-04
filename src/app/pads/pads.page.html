@@ -1,12 +1,35 @@
-<body style="background: url('/assets/Android Mobile – 1.png')0 0/100% 100%  no-repeat; transform: rotate(180deg);">
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>DPAD Layout</ion-title>
+  </ion-toolbar>
+</ion-header>
 
-</body>
-
-<ion-grid>
-  <ion-fab-button class="button1" color="0">Vä</ion-fab-button>
-  <ion-fab-button class="button2" color="0">Bak</ion-fab-button>
-  <ion-fab-button class="button3" color="0">fram</ion-fab-button>
-  <ion-fab-button class="button4" color="0">Hö</ion-fab-button>
-</ion-grid>  
-
-<ion-fab-button class="button5" color="0">vapen</ion-fab-button>
+<ion-content>
+  <section class="pads-background"></section>
+  <ion-grid>
+    <ion-row class="justify-center">
+      <ion-col size="auto">
+        <ion-fab-button class="button button1">Vä</ion-fab-button>
+      </ion-col>
+      <ion-col size="auto">
+        <ion-fab-button class="button button3">Fram</ion-fab-button>
+      </ion-col>
+    </ion-row>
+    <ion-row class="justify-center">
+      <ion-col size="auto">
+        <ion-fab-button class="button button2">Bak</ion-fab-button>
+      </ion-col>
+      <ion-col size="auto">
+        <ion-fab-button class="button button4">Hö</ion-fab-button>
+      </ion-col>
+    </ion-row>
+    <ion-row class="justify-center">
+      <ion-col size="auto">
+        <ion-fab-button class="button button5">Vapen</ion-fab-button>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+</ion-content>

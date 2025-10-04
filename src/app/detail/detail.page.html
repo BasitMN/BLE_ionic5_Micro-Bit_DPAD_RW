@@ -1,69 +1,74 @@
-
-<body fixed>
-
-</body>
-
-<ion-header color="0">
+<ion-header>
   <ion-toolbar>
-    <ion-title>{{ peripheral.name || 'Device' }}</ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ device?.name || peripheral?.name || 'Device' }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="padding" color="0" >
+<ion-content [fullscreen]="true">
+  <ion-card class="status-card">
+    <ion-card-header>
+      <ion-card-subtitle>Connection</ion-card-subtitle>
+      <ion-card-title>{{ statusMessage }}</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <p><strong>ID:</strong> {{ peripheral?.id || device?.id || deviceId }}</p>
+      <p><strong>RSSI:</strong> {{ peripheral?.rssi ?? 'n/a' }}</p>
+    </ion-card-content>
+  </ion-card>
 
-  <ion-item>
-    <ion-label>Light</ion-label>
-    <ion-toggle [(ngModel)]="power" (ionChange)="onPowerSwitchChange($event);"></ion-toggle>
-  </ion-item>
-  <ion-item>
-    <ion-label>Sound</ion-label>
-    <ion-toggle [(ngModel)]="power2" (ionChange)="onPowerSwitchChange2($event);"></ion-toggle>
-  </ion-item>
+  <ion-list inset="true">
+    <ion-item>
+      <ion-label>Light</ion-label>
+      <ion-toggle [(ngModel)]="power" (ionChange)="togglePower($event)"></ion-toggle>
+    </ion-item>
+    <ion-item>
+      <ion-label>Sound</ion-label>
+      <ion-toggle [(ngModel)]="soundEnabled" (ionChange)="toggleSound($event)"></ion-toggle>
+    </ion-item>
+    <ion-item lines="none">
+      <ion-label>
+        <h2>Brightness</h2>
+        <p>{{ brightness }}</p>
+      </ion-label>
+    </ion-item>
+    <ion-item>
+      <ion-range min="0" max="100" step="5" snaps="true" [(ngModel)]="brightness" (ionChange)="applyBrightness($event)">
+        <ion-icon name="sunny-outline" slot="start"></ion-icon>
+        <ion-icon name="sunny" slot="end"></ion-icon>
+      </ion-range>
+    </ion-item>
+  </ion-list>
 
-
-  <ion-item color="0">
-
-    <ion-badge item-end color="secondary">{{brightness}}</ion-badge>
-    <ion-range min="10" max="100" debounce="30" step="10" [(ngModel)]="brightness" (ionChange)="setBrightness($event)">
-    </ion-range>
-  </ion-item>
-
+  <section class="dpad">
+    <div class="row">
+      <ion-button fill="clear" class="dpad-button" (touchstart)="sendDirection(1)" (touchend)="stop()">
+        <ion-icon name="arrow-up-circle"></ion-icon>
+      </ion-button>
+    </div>
+    <div class="row middle">
+      <ion-button fill="clear" class="dpad-button" (touchstart)="sendDirection(5)" (touchend)="stop()">
+        <ion-icon name="arrow-back-circle"></ion-icon>
+      </ion-button>
+      <ion-button fill="clear" class="dpad-button" (touchstart)="sendDirection(2)" (touchend)="stop()">
+        <ion-icon name="ellipse"></ion-icon>
+      </ion-button>
+      <ion-button fill="clear" class="dpad-button" (touchstart)="sendDirection(7)" (touchend)="stop()">
+        <ion-icon name="arrow-forward-circle"></ion-icon>
+      </ion-button>
+    </div>
+    <div class="row">
+      <ion-button fill="clear" class="dpad-button" (touchstart)="sendDirection(3)" (touchend)="stop()">
+        <ion-icon name="arrow-down-circle"></ion-icon>
+      </ion-button>
+    </div>
+  </section>
 </ion-content>
 
-<div id="Group_1">
-  <svg class="Polygon_1" viewBox="0 0 42 59" (click)="onPowerSwitchChangeIII(6)">
-    <path id="Polygon_1" d="M 21 0 L 42 59 L 0 59 Z">
-    </path>
-  </svg>
-  <svg class="Polygon_2" viewBox="0 0 45 59" (click)="onPowerSwitchChangeIII(2)">
-    <path id="Polygon_2" d="M 22.5 0 L 45 59 L 0 59 Z">
-    </path>
-  </svg>
-  <svg class="Polygon_3" viewBox="0 0 45 59" (click)="onPowerSwitchChangeIII(4)">
-    <path id="Polygon_3" d="M 22.49999809265137 0 L 45 59 L 0 59 Z">
-    </path>
-  </svg>
-  <svg class="Polygon_4" viewBox="0 0 42 59" (click)="onPowerSwitchChangeIII(6)">
-    <path id="Polygon_4" d="M 21 0 L 42 59 L 0 59 Z">
-    </path>
-  </svg>
-</div>
-<svg class="Subtraction_1" viewBox="0 0 119.3 118">
-  <path id="Subtraction_1"
-    d="M 59.6502685546875 118 C 51.59748077392578 118 43.78560256958008 116.4400405883789 36.43159484863281 113.3634567260742 C 32.89707565307617 111.8847961425781 29.48802757263184 110.0545806884766 26.29912948608398 107.9236755371094 C 23.14060401916504 105.8130874633789 20.1704273223877 103.38916015625 17.47106742858887 100.7192306518555 C 14.77176856994629 98.04933166503906 12.32114219665527 95.11151885986328 10.1872615814209 91.98738098144531 C 8.032919883728027 88.83329010009766 6.182554244995117 85.46140289306641 4.687573432922363 81.96539306640625 C 1.57712996006012 74.69157409667969 -2.101353402395034e-06 66.96490478515625 -2.101353402395034e-06 59 C -2.101353402395034e-06 51.03509521484375 1.57712996006012 43.30842208862305 4.687573432922363 36.03460311889648 C 6.182554244995117 32.53859329223633 8.032919883728027 29.16672134399414 10.1872615814209 26.01261711120605 C 12.32114219665527 22.88847923278809 14.77176856994629 19.95066833496094 17.47106742858887 17.28076362609863 C 20.1704273223877 14.61083316802979 23.14060401916504 12.18690776824951 26.29912948608398 10.07632827758789 C 29.48802757263184 7.945419311523438 32.89707565307617 6.115219116210938 36.43159484863281 4.636539459228516 C 43.78560256958008 1.559964060783386 51.59748077392578 3.944033778680023e-06 59.6502685546875 3.944033778680023e-06 C 67.70291137695313 3.944033778680023e-06 75.51468658447266 1.559964060783386 82.86863708496094 4.636539459228516 C 86.40316772460938 6.115233421325684 89.81216430664063 7.945449352264404 93.0009765625 10.07632827758789 C 96.15950775146484 12.18693828582764 99.12967681884766 14.61086463928223 101.8289794921875 17.28076362609863 C 104.5282592773438 19.95065116882324 106.9788589477539 22.88846015930176 109.1127548217773 26.01261711120605 C 111.2670822143555 29.1667366027832 113.1174392700195 32.53862380981445 114.6124114990234 36.03460311889648 C 117.7228622436523 43.30840301513672 119.2999877929688 51.03506088256836 119.2999877929688 59 C 119.2999877929688 66.96492767333984 117.7228622436523 74.69159698486328 114.6124114990234 81.96539306640625 C 113.1174392700195 85.46138000488281 111.2670822143555 88.83326721191406 109.1127548217773 91.98738098144531 C 106.9788589477539 95.11154174804688 104.5282592773438 98.04933166503906 101.8289794921875 100.7192306518555 C 99.12967681884766 103.3891372680664 96.15950775146484 105.8130645751953 93.0009765625 107.9236755371094 C 89.81216430664063 110.054557800293 86.40316772460938 111.884765625 82.86863708496094 113.3634567260742 C 75.51468658447266 116.4400405883789 67.70291137695313 118 59.6502685546875 118 Z M 59.6502685546875 7.571993827819824 C 31.89835166931152 7.571993827819824 9.320514678955078 30.64249992370605 9.320514678955078 59 C 9.320514678955078 87.35718536376953 31.89835166931152 110.4274444580078 59.6502685546875 110.4274444580078 C 87.40219116210938 110.4274444580078 109.9800262451172 87.35718536376953 109.9800262451172 59 C 109.9800262451172 30.64249992370605 87.40219116210938 7.571993827819824 59.6502685546875 7.571993827819824 Z">
-  </path>
-</svg>
-
-<--- 1:fram ---><--- 1:fram ---><--- 1:fram ---><--- 1:fram --->
-
-<ion-grid >
-  <ion-fab-button class="button1" color="0"(touchstart)="onPowerSwitchChangeIII(1)" (touchend)="stop()" ><ion-icon name="md-arrow-round-up"></ion-icon></ion-fab-button>
-  <ion-fab-button class="button2" color="0"(touchstart)="onPowerSwitchChangeIII(5)" (touchend)="stop()"><ion-icon name="md-arrow-round-back"></ion-icon></ion-fab-button>
-  <ion-fab-button class="button3" color="0"(touchstart)="onPowerSwitchChangeIII(7)" (touchend)="stop()"><ion-icon name="md-arrow-round-forward"></ion-icon></ion-fab-button>
-  <ion-fab-button class="button4" color="0"(touchstart)="onPowerSwitchChangeIII(3)" (touchend)="stop()"><ion-icon name="md-arrow-round-down"></ion-icon></ion-fab-button>
-</ion-grid> 
-<footer>
-
-  <button mat-raised-button color="accent" (click)="goBack()">Back to scan</button>
-
-</footer>
+<ion-footer>
+  <ion-toolbar>
+    <ion-text color="medium">{{ statusMessage }}</ion-text>
+  </ion-toolbar>
+</ion-footer>

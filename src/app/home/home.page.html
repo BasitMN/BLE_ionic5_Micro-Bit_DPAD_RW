@@ -1,61 +1,58 @@
-<ion-header>
-  <!-- -->
+<ion-header [translucent]="true">
   <ion-toolbar>
     <ion-title>
-      BLE Button
-    </ion-title>
-    <ion-button color="primary" style="float: right;" (click)="scan()">
-      Scan
-    </ion-button>
-  </ion-toolbar>
-</ion-header>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Micro:Bit BLE</ion-title>
+          <ion-buttons slot="end">
+            <ion-button fill="outline" (click)="scan()" [disabled]="isScanning">
+              <ion-icon name="scan-circle-outline" slot="start"></ion-icon>
+              {{ isScanning ? 'Scanning…' : 'Scan' }}
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
 
-<ion-toolbar>
-  <style type='text/css'>
-    .flex {
-      display: flex;
-      flex-direction: row;
-      justify-content: center;
-      width: auto;
-      padding: 10px;
-    }
+      <ion-content>
+        <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+          <ion-refresher-content></ion-refresher-content>
+        </ion-refresher>
 
-    .flex div {
-      border: 20px;
-      padding: 10px;
-      font-family: verdana;
-      font-size: 2px;
-      text-align: center;
-    }
-  </style>
-  <div class='flex' style=' margin: 20px'>
-    <div style='width: 50px; height: 30px; margin: 10px;' (click)="deviceSelected('lololo','lalalal')"><button
-        mat-raised-button>Basic</button></div>
-    <div style='width: 50px; height: 30px; margin: 10px;'><button mat-raised-button>Basic</button></div>
-    <div style='width: 50px; height: 30px; margin: 10px;'><button mat-raised-button>Basic</button></div>
-    <div style='width: 30px; height: 30px; margin: 10px;'><button mat-raised-button>Basic</button></div>
-  </div>
-  <div>
+        <section class="quick-actions">
+          <ion-card button="true" (click)="openPads()">
+            <ion-card-header>
+              <ion-card-title>Directional Pads</ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              Launch the micro:bit DPAD controller layout.
+            </ion-card-content>
+          </ion-card>
+        </section>
 
-  </div>
-</ion-toolbar>
+        <ion-list *ngIf="devices.length; else emptyState">
+          <ion-item button detail="true" *ngFor="let device of devices" (click)="deviceSelected(device)">
+            <ion-label>
+              <h2>{{ device.name || 'Unnamed' }}</h2>
+              <p>{{ device.id }}</p>
+            </ion-label>
+            <ion-badge slot="end" color="medium">RSSI: {{ device.rssi ?? 'n/a' }}</ion-badge>
+          </ion-item>
+        </ion-list>
 
-<ion-content>
-  <ion-list>
+        <ng-template #emptyState>
+          <ion-card class="empty-card">
+            <ion-card-header>
+              <ion-card-title>No devices yet</ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              Tap <strong>Scan</strong> or pull to refresh to search for nearby Bluetooth LE peripherals.
+            </ion-card-content>
+          </ion-card>
+        </ng-template>
+      </ion-content>
 
-    <div ion-item *ngFor="let device of devices" (click)="deviceSelected(device)">
-      <h2>{{ device.name || 'Unnamed' }}</h2>
-      <p>{{ device.id }}</p>
-      <p>RSSI: {{ device.rssi }}</p>
-    </div>
-
-  </ion-list>
-</ion-content>
-
-
-
-<ion-footer>
-  <ion-toolbar>
-    <p>{{ statusMessage }}</p>
-  </ion-toolbar>
-</ion-footer>
+      <ion-footer>
+        <ion-toolbar>
+          <ion-text color="medium">{{ statusMessage }}</ion-text>
+        </ion-toolbar>
+      </ion-footer>

@@ -1,93 +1,134 @@
-import { Component, NgZone, Input, Output, EventEmitter, OnInit } from '@angular/core';
-import { BLE } from '@ionic-native/ble/ngx';
-import { NavController, ToastController } from '@ionic/angular';
-import { DetailPage } from '../detail/detail.page';
-import { Router, NavigationExtras } from '@angular/router';
-import { DataService } from '../data.service';
-import { ɵConsole } from '@angular/core';
-// import { ScreenOrientation } from '@ionic-native/screen-orientation/ngx';
-
+import { Component, NgZone, OnDestroy, inject } from '@angular/core';
+import { RefresherCustomEvent, ToastController, NavController, Platform } from '@ionic/angular';
+import { Subscription } from 'rxjs';
+import { BLE } from '@awesome-cordova-plugins/ble/ngx';
+import { BleSessionService, BlePeripheral } from '../services/ble-session.service';
 
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
+  standalone: false,
 })
-export class HomePage implements OnInit {
-  [x: string]: any;
+export class HomePage implements OnDestroy {
+  private readonly ble = inject(BLE);
+  private readonly toastController = inject(ToastController);
+  private readonly navCtrl = inject(NavController);
+  private readonly platform = inject(Platform);
+  private readonly ngZone = inject(NgZone);
+  private readonly session = inject(BleSessionService);
 
+  devices: BlePeripheral[] = [];
+  statusMessage = '';
+  isScanning = false;
 
-  public form = [
-    { val: 'Pepperoni', isChecked: true },
-    { val: 'Sausage', isChecked: false },
-    { val: 'Mushroom', isChecked: false }
-  ];
-  devices: any[] = [];
-  statusMessage: string;
+  private scanSub?: Subscription;
+  private timeoutHandle?: ReturnType<typeof setTimeout>;
 
-  constructor(private toastCtrl: ToastController,
-              private ble: BLE,
-              public dataService: DataService,
-              private ngZone: NgZone,
-              private router: Router,
-              public navCtrl: NavController
-              /* private screenOrientation: ScreenOrientation */
-             ) {
-
-
-  }
-ngOnInit() {
-}
-  ionViewDidEnter() {
-    console.log('ionViewDidEnter');
+  ionViewDidEnter(): void {
     this.scan();
   }
 
-  scan() {
-    this.setStatus('Scanning for Bluetooth LE Devices');
-    this.devices = [];  // clear list
-
-    this.ble.scan([], 5).subscribe(
-      device => this.onDeviceDiscovered(device),
-      error => this.scanError(error)
-    );
-
-    setTimeout(this.setStatus.bind(this), 5000, 'Scan complete');
+  ionViewWillLeave(): void {
+    this.stopScan();
   }
 
-  onDeviceDiscovered(device) {
-    console.log('Discovered ' + JSON.stringify(device, null, 2));
+  ngOnDestroy(): void {
+    this.stopScan();
+  }
+
+  async scan(): Promise<void> {
+    if (this.isScanning) {
+      return;
+    }
+
+    await this.platform.ready();
+
+    const isNative = this.platform.is('hybrid') || this.platform.is('cordova');
+    if (!isNative) {
+      this.setStatus('BLE scanning is available on a native build.');
+      return;
+    }
+
+    this.devices = [];
+    this.isScanning = true;
+    this.setStatus('Scanning for Bluetooth LE devices…');
+
+    this.scanSub = this.ble.scan([], 5).subscribe({
+      next: (device: BlePeripheral) => this.onDeviceDiscovered(device),
+      error: (error: unknown) => this.handleScanError(error),
+      complete: () => this.finishScan('Scan complete'),
+    });
+
+    this.timeoutHandle = setTimeout(() => this.finishScan('Scan complete'), 5200);
+  }
+
+  refresh(event: RefresherCustomEvent): void {
+    this.scan()
+      .catch(() => undefined)
+      .finally(() => event.target.complete());
+  }
+
+  deviceSelected(device: BlePeripheral): void {
+    this.session.setDevice(device);
+    this.navCtrl.navigateForward(['/detail', device.id]);
+  }
+
+  openPads(): void {
+    this.navCtrl.navigateForward(['/pads']);
+  }
+
+  private onDeviceDiscovered(device: BlePeripheral): void {
     this.ngZone.run(() => {
-      this.devices.push(device);
+      const index = this.devices.findIndex((item) => item.id === device.id);
+      if (index >= 0) {
+        this.devices.splice(index, 1, device);
+      } else {
+        this.devices.push(device);
+      }
     });
   }
 
-  // If location permission is denied, you'll end up here
-  async scanError(error) {
-    this.setStatus('Error ' + error);
-    const toast = this.toastCtrl.create({
-      message: 'Error scanning for Bluetooth low energy devices',
+  private handleScanError(error: unknown): void {
+    console.error('BLE scan error', error);
+    this.finishScan('Scan error');
+    this.presentToast('Error scanning for Bluetooth LE devices');
+  }
+
+  private finishScan(message: string): void {
+    this.stopScan(false);
+    this.setStatus(message);
+  }
+
+  private stopScan(updateStatus = true): void {
+    this.scanSub?.unsubscribe();
+    this.scanSub = undefined;
+
+    if (this.timeoutHandle) {
+      clearTimeout(this.timeoutHandle);
+      this.timeoutHandle = undefined;
+    }
+
+    this.ble.stopScan().catch(() => undefined);
+
+    if (updateStatus && this.isScanning) {
+      this.setStatus('Scan cancelled');
+    }
+
+    this.isScanning = false;
+  }
+
+  private setStatus(message: string): void {
+    this.ngZone.run(() => (this.statusMessage = message));
+  }
+
+  private async presentToast(message: string): Promise<void> {
+    const toast = await this.toastController.create({
+      message,
+      duration: 4000,
       position: 'middle',
-      duration: 5000
     });
-    (await toast).present();
+
+    await toast.present();
   }
-
-  setStatus(message) {
-    console.log(message);
-    this.ngZone.run(() => {
-      this.statusMessage = message;
-    });
-  }
-
-  deviceSelected(device) {
-    // console.log(JSON.stringify(device) + ' selected');
-    this.dataService.setParamData(device);
-    this.router.navigateByUrl('detail/device');
-  }
-
-  // ************************************************
-
-
-
 }
